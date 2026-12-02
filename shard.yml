@@ -1,0 +1,15 @@
+name: vivant
+version: 0.1.0
+
+authors:
+  - Lillevang <jeppe.lillevang@gmail.com>
+
+description: >
+  Small programmatic animations: draw SVG frames, pace them on a timeline and
+  render them to a GIF with ffmpeg.
+
+dependencies: {}
+
+crystal: '>= 1.21.0'
+
+license: MIT

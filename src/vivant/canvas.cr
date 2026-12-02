@@ -1,0 +1,91 @@
+require "html"
+
+module Vivant
+  # One frame, built up as SVG. Shapes are drawn in call order, later ones on
+  # top. Coordinates are in pixels with the origin at the top left.
+  #
+  # ```
+  # canvas = Vivant::Canvas.new(200, 100, background: "#111")
+  # canvas.rect(20, 20, 40, 40, fill: "tomato", radius: 6)
+  # canvas.text(80, 48, "hello", fill: "white")
+  # File.write("frame.svg", canvas)
+  # ```
+  class Canvas
+    getter width : Int32
+    getter height : Int32
+
+    def initialize(@width : Int32, @height : Int32, background : String? = nil)
+      @body = IO::Memory.new
+      rect(0, 0, width, height, fill: background) if background
+    end
+
+    def rect(x : Number, y : Number, width : Number, height : Number, *,
+             fill : String = "none", stroke : String? = nil, stroke_width : Number? = nil,
+             radius : Number? = nil, opacity : Number? = nil) : self
+      element("rect", x: x, y: y, width: width, height: height, rx: radius,
+        fill: fill, stroke: stroke, stroke_width: stroke_width, opacity: opacity)
+    end
+
+    def circle(cx : Number, cy : Number, r : Number, *,
+               fill : String = "none", stroke : String? = nil, stroke_width : Number? = nil,
+               opacity : Number? = nil) : self
+      element("circle", cx: cx, cy: cy, r: r,
+        fill: fill, stroke: stroke, stroke_width: stroke_width, opacity: opacity)
+    end
+
+    def line(x1 : Number, y1 : Number, x2 : Number, y2 : Number, *,
+             stroke : String, stroke_width : Number = 1, opacity : Number? = nil) : self
+      element("line", x1: x1, y1: y1, x2: x2, y2: y2,
+        stroke: stroke, stroke_width: stroke_width, stroke_linecap: "round", opacity: opacity)
+    end
+
+    # A closed shape through *points*, given as `{x, y}` pairs.
+    def polygon(points : Enumerable({Number, Number}), *,
+                fill : String = "none", stroke : String? = nil, stroke_width : Number? = nil,
+                opacity : Number? = nil) : self
+      list = points.join(' ') { |(x, y)| "#{number(x)},#{number(y)}" }
+      element("polygon", points: list,
+        fill: fill, stroke: stroke, stroke_width: stroke_width, opacity: opacity)
+    end
+
+    # Draws *content* with its baseline at *y*. *anchor* is `"start"`,
+    # `"middle"` or `"end"` and says which part of the text sits at *x*.
+    def text(x : Number, y : Number, content, *,
+             size : Number = 16, fill : String = "black", anchor : String = "start",
+             family : String = "monospace", weight : String? = nil, opacity : Number? = nil) : self
+      element("text", content.to_s, x: x, y: y, font_size: size, font_family: family,
+        font_weight: weight, text_anchor: anchor, fill: fill, opacity: opacity)
+    end
+
+    # Writes the frame as a complete SVG document.
+    def to_s(io : IO) : Nil
+      io << %(<svg xmlns="http://www.w3.org/2000/svg" width="#{@width}" height="#{@height}" )
+      io << %(viewBox="0 0 #{@width} #{@height}">\n)
+      io << @body
+      io << "</svg>\n"
+    end
+
+    private def element(name : String, content : String? = nil, **attributes) : self
+      @body << '<' << name
+      attributes.each do |key, value|
+        next if value.nil?
+        @body << ' ' << key.to_s.tr("_", "-") << %(=")
+        HTML.escape(value.is_a?(Number) ? number(value) : value.to_s, @body)
+        @body << '"'
+      end
+      if content
+        @body << '>'
+        HTML.escape(content, @body)
+        @body << "</" << name << ">\n"
+      else
+        @body << "/>\n"
+      end
+      self
+    end
+
+    # Two decimals is finer than a pixel and keeps frames small.
+    private def number(value : Number) : String
+      value.is_a?(Float) ? value.round(2).to_s : value.to_s
+    end
+  end
+end
