@@ -57,6 +57,32 @@ module Vivant
         font_weight: weight, text_anchor: anchor, fill: fill, opacity: opacity)
     end
 
+    # Draws into the *width* by *height* region at (*x*, *y*) using a coordinate
+    # system of its own. Inside the block the origin is the region's top left;
+    # anything drawn outside the region is clipped away.
+    #
+    # *view* is the `{x, y, width, height}` rectangle of the block's
+    # coordinates that should fill the region, scaled evenly and centred, so
+    # lengths such as radii and stroke widths scale with it. This is how to
+    # draw a map in its own units, or to zoom in on a part of one:
+    #
+    # ```
+    # canvas.viewport(20, 20, 200, 200, view: {0, 0, 50, 50}) do
+    #   canvas.circle(25, 25, 0.5, fill: "white") # the middle of a 50x50 map
+    # end
+    # ```
+    #
+    # Viewports can be nested.
+    def viewport(x : Number, y : Number, width : Number, height : Number, *,
+                 view : {Number, Number, Number, Number}? = nil, & : self ->) : self
+      open_tag("svg", x: x, y: y, width: width, height: height,
+        view_box: view.try(&.join(' ') { |value| number(value) }))
+      @body << ">\n"
+      yield self
+      @body << "</svg>\n"
+      self
+    end
+
     # Writes the frame as a complete SVG document.
     def to_s(io : IO) : Nil
       io << %(<svg xmlns="http://www.w3.org/2000/svg" width="#{@width}" height="#{@height}" )
@@ -66,13 +92,7 @@ module Vivant
     end
 
     private def element(name : String, content : String? = nil, **attributes) : self
-      @body << '<' << name
-      attributes.each do |key, value|
-        next if value.nil?
-        @body << ' ' << key.to_s.tr("_", "-") << %(=")
-        HTML.escape(value.is_a?(Number) ? number(value) : value.to_s, @body)
-        @body << '"'
-      end
+      open_tag(name, **attributes)
       if content
         @body << '>'
         HTML.escape(content, @body)
@@ -81,6 +101,21 @@ module Vivant
         @body << "/>\n"
       end
       self
+    end
+
+    # Writes `<name attr="value" ...` without closing the tag.
+    private def open_tag(name : String, **attributes) : Nil
+      @body << '<' << name
+      attributes.each do |key, value|
+        next if value.nil?
+        @body << ' ' << attribute_name(key) << %(=")
+        HTML.escape(value.is_a?(Number) ? number(value) : value.to_s, @body)
+        @body << '"'
+      end
+    end
+
+    private def attribute_name(key : Symbol) : String
+      key == :view_box ? "viewBox" : key.to_s.tr("_", "-")
     end
 
     # Two decimals is finer than a pixel and keeps frames small.

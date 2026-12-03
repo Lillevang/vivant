@@ -52,6 +52,20 @@ describe Vivant::Canvas do
     svg.should contain(%(<polygon points="0,0 4,0 2,3.5" fill="white"/>))
   end
 
+  it "draws a viewport as a nested, clipped coordinate system" do
+    canvas = Vivant::Canvas.new(100, 100)
+    canvas.viewport(10, 20, 50, 50, view: {0, 0, 5.5, 5}) { |inner| inner.circle(2, 2, 0.5, fill: "white") }
+    canvas.rect(0, 0, 1, 1, fill: "red")
+    svg = canvas.to_s
+
+    svg.should contain(%(<svg x="10" y="20" width="50" height="50" viewBox="0 0 5.5 5">\n<circle cx="2" cy="2" r="0.5" fill="white"/>\n</svg>\n<rect))
+  end
+
+  it "keeps the outer coordinates in a viewport without a view" do
+    svg = Vivant::Canvas.new(100, 100).viewport(10, 20, 50, 50, &.rect(0, 0, 9, 9)).to_s
+    svg.should contain(%(<svg x="10" y="20" width="50" height="50">))
+  end
+
   it "can be rendered more than once" do
     canvas = Vivant::Canvas.new(10, 10, background: "black")
     canvas.to_s.should eq(canvas.to_s)

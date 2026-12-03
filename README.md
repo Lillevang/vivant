@@ -52,7 +52,9 @@ end
 There are three pieces:
 
 - `Vivant::Canvas` builds one frame: `rect`, `circle`, `line`, `polygon` and
-  `text`, drawn in call order.
+  `text`, drawn in call order. `viewport` gives a region of the frame its own
+  coordinate system and clips to it, for drawing a map in its own units or a
+  zoomed-in view of part of one.
 - `Vivant::Timeline` says how long each step of your simulation is on screen.
   `Timeline.paced` gives the slow-blur-slow shape; `Timeline.even` gives every
   step the same time; `Timeline.new` takes any list of per-step durations.
