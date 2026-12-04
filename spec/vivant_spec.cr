@@ -116,6 +116,13 @@ describe Vivant::Timeline do
       frames.last.position.should eq(500.0)
     end
   end
+
+  it "stretches steps by a weight, leaving lead-in and hold alone" do
+    timeline = Vivant::Timeline.even(3, 0.5, lead_in: 1.0, hold: 2.0).weighted { |step| step + 1 }
+    timeline.durations.should eq([0.5, 1.0, 1.5])
+    timeline.lead_in.should eq(1.0)
+    timeline.hold.should eq(2.0)
+  end
 end
 
 describe Vivant::Renderer do

@@ -58,6 +58,8 @@ There are three pieces:
 - `Vivant::Timeline` says how long each step of your simulation is on screen.
   `Timeline.paced` gives the slow-blur-slow shape; `Timeline.even` gives every
   step the same time; `Timeline.new` takes any list of per-step durations.
+  `weighted` stretches individual steps of any of these, for steps that have
+  more to show than the rest.
   Each `Frame` it produces carries the `step` in progress and the `progress`
   (0 to 1) through that step.
 - `Vivant.render` calls your block once per frame and writes the animation.

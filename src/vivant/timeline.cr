@@ -56,6 +56,19 @@ module Vivant
       new(durations, lead_in: lead_in, hold: hold)
     end
 
+    # A copy in which each step takes the block's value times as long, for
+    # when some steps have more to show than others. The block receives the
+    # step's index.
+    #
+    # ```
+    # # Twice as long on the last step.
+    # timeline.weighted { |step| step == timeline.steps - 1 ? 2 : 1 }
+    # ```
+    def weighted(& : Int32 -> Number) : Timeline
+      scaled = @durations.map_with_index { |seconds, step| seconds * yield step }
+      Timeline.new(scaled, lead_in: @lead_in, hold: @hold)
+    end
+
     def steps : Int32
       @durations.size
     end
